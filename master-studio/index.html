@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мастер-Конструктор новогодних сайтов v4 (2027)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="scene-assets.js"></script>
+<script src="wrap-assets.js"></script>
+<script src="template-engine.js"></script>
+<style>
+  :root {
+    --bg: #0c0d14; --panel: #141622; --panel-2: #1b1e2e;
+    --border: rgba(255, 255, 255, 0.11); --text: #f3f4f8; --muted: #9aa0b4;
+    --accent: #f4cf87; --accent-grad: linear-gradient(135deg, #f6d591, #e09f52);
+    --danger: #f87171; --ok: #4ade80;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(12, 13, 20, 0.94); backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border); padding: 12px 22px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--accent-grad);
+    color: #1b0f05; display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .brand h1 { font-size: 15.5px; font-weight: 800; }
+  .brand span { font-size: 11.5px; color: var(--muted); display: block; }
+  .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    padding: 8px 13px; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { background: #262b40; border-color: rgba(255, 255, 255, 0.22); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    border: none; background: var(--accent-grad); color: #1c0f06;
+    padding: 10px 18px; font-size: 13px; font-weight: 800; box-shadow: 0 6px 20px rgba(224, 159, 82, 0.3);
+  }
+  .btn-primary:hover { filter: brightness(1.06); background: var(--accent-grad); }
+  .btn-import {
+    border: 1.5px solid rgba(74, 222, 128, 0.55); background: rgba(74, 222, 128, 0.14); color: #dcfce7;
+  }
+  .btn-import:hover { background: rgba(74, 222, 128, 0.24); }
+  .btn-danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.3); padding: 5px 9px; font-size: 11.5px; }
+
+  .workspace {
+    flex: 1; display: grid; grid-template-columns: minmax(450px, 1.2fr) 430px; gap: 24px;
+    max-width: 1460px; width: 100%; margin: 0 auto; padding: 20px 22px 48px; align-items: start;
+  }
+  @media (max-width: 980px) {
+    .topbar { position: static; }
+    .workspace { grid-template-columns: 1fr; }
+    .preview-col { position: static !important; order: -1; }
+  }
+  .editor-col { display: flex; flex-direction: column; gap: 18px; }
+
+  .presets-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 12px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--border);
+  }
+  .presets-bar small { color: var(--muted); font-weight: 700; margin-right: 4px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap;
+  }
+  .card-head h2 { font-size: 15px; font-weight: 800; color: var(--accent); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .field input[type="text"], .field textarea, .field select {
+    width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-family: inherit; font-size: 13px; outline: none;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+  .field textarea { resize: vertical; min-height: 58px; }
+  .field input[type="range"] { accent-color: var(--accent); width: 100%; cursor: pointer; }
+
+  .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .theme-choice {
+    padding: 11px; border-radius: 12px; border: 2px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-family: inherit; font-size: 13px; font-weight: 700;
+    cursor: pointer; text-align: center;
+  }
+  .theme-choice.active { border-color: var(--accent); background: rgba(244, 207, 135, 0.14); color: var(--accent); }
+
+  .item-box {
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .page-box {
+    background: rgba(255, 255, 255, 0.03); border: 1.5px solid rgba(244, 207, 135, 0.24);
+    border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .item-box-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .item-box-head strong { font-size: 13px; color: #fff; }
+
+  .hidden-file-input { display: none !important; }
+
+  .upload-zone {
+    flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    border-radius: 13px; border: 1.5px dashed rgba(244, 207, 135, 0.3);
+    background: rgba(255, 255, 255, 0.025); cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  }
+  .upload-zone:hover { border-color: rgba(244, 207, 135, 0.65); background: rgba(244, 207, 135, 0.07); }
+  .upload-zone:active { transform: scale(0.99); }
+  .upload-zone.has-file {
+    border-style: solid; border-color: rgba(74, 222, 128, 0.36);
+    background: rgba(74, 222, 128, 0.05);
+  }
+  .upload-icon-badge {
+    width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+    background: rgba(244, 207, 135, 0.1); border: 1px solid rgba(244, 207, 135, 0.25);
+    display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--accent);
+  }
+  .upload-icon-badge.is-circle { border-radius: 50%; }
+  .upload-zone.has-file .upload-icon-badge {
+    background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.35); color: #86efac;
+  }
+  .upload-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .upload-title { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .upload-zone.has-file .upload-title { color: #bbf7d0; }
+  .upload-sub { font-size: 11px; color: var(--muted); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; }
+  .upload-chip {
+    padding: 5px 10px; border-radius: 9px; font-size: 11px; font-weight: 800; flex-shrink: 0;
+    background: rgba(244, 207, 135, 0.13); border: 1px solid rgba(244, 207, 135, 0.3); color: var(--accent);
+    white-space: nowrap;
+  }
+  .upload-zone.has-file .upload-chip {
+    background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.18); color: var(--text);
+  }
+
+  .photo-thumb {
+    width: 48px; height: 48px; border-radius: 12px; object-fit: cover;
+    background: #0d0f18; border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .photo-thumb.is-circle { border-radius: 50%; border: 2px solid var(--accent); }
+
+  .toggle-label { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .toggle-label input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  .preview-col { position: sticky; top: 76px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .preview-meta { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); padding: 0 8px; }
+  .phone-frame {
+    width: 390px; height: 760px; max-width: 100%; border-radius: 36px; border: 8px solid #222638;
+    background: #000; overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  }
+  .phone-frame iframe { width: 100%; height: 100%; border: none; display: block; }
+
+  .toast {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #1f2437; border: 1px solid var(--accent); color: #fff;
+    padding: 12px 20px; border-radius: 12px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); z-index: 100; transition: transform 0.3s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">🎁</div>
+    <div>
+      <h1>Мастер-Конструктор сайтов v4</h1>
+      <span>Загрузи анкету клиента (.nyorder) → проверь превью → скачай готовый index.html</span>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-import" id="loadOrderBtn">📂 Загрузить анкету клиента (.nyorder)</button>
+    <input type="file" id="loadOrderInput" accept=".nyorder,.json" style="display:none;">
+    <button class="btn" id="refreshPreviewBtn">🔄 Превью</button>
+    <button class="btn" id="saveDraftBtn">💾 Черновик</button>
+    <button class="btn btn-primary" id="exportHtmlBtn">⬇️ Скачать готовый сайт (index.html)</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <div class="editor-col">
+    <div class="presets-bar">
+      <small>Быстрые шаблоны:</small>
+      <button class="btn" data-preset="romantic">💕 Девушке / Парню</button>
+      <button class="btn" data-preset="friend">🎆 Другу / Подруге</button>
+      <button class="btn" data-preset="basic">🔥 Базовый (1 страница)</button>
+    </div>
+
+    <!-- 1. Scene, Music & Intro -->
+    <section class="card">
+      <div class="card-head">
+        <h2>1. Обстановка, музыка и стартовый экран</h2>
+      </div>
+      <div class="theme-grid">
+        <button class="theme-choice" data-theme="romance">🕯️ Балкон над зимним городом</button>
+        <button class="theme-choice" data-theme="fireplace">🔥 Уютный дом: камин и мандарины</button>
+        <button class="theme-choice" data-theme="rink">⛸️ Огни зимнего катка</button>
+        <button class="theme-choice" data-theme="square">🎆 Главная ёлка и салюты</button>
+      </div>
+
+      <div class="item-box">
+        <div class="item-box-head">
+          <strong>🎵 Новогодняя музыка (праздничные MP3 + свой трек)</strong>
+          <button class="btn btn-danger" id="clearAudioBtn" style="display:none;">Убрать свой MP3</button>
+        </div>
+        <div class="field">
+          <label>Праздничные новогодние мелодии (без синтезаторов)</label>
+          <select id="f_musicTrack">
+            <option value="sugar_plum">✨ Танец феи Драже — волшебство Нового года (Чайковский)</option>
+            <option value="jingle_calm">❄️ Нежный Jingle Bells — уютный зимний вечер у ёлки</option>
+            <option value="merry_xmas">🎄 We Wish You a Merry Christmas — праздничная классика</option>
+            <option value="carol_bells">🔔 Щедрик / Carol of the Bells — атмосфера «Один дома»</option>
+            <option value="frost_waltz">🩰 Снежный вальс — сказочные колокольчики и челеста</option>
+            <option value="deck_halls">🎉 Deck the Halls — весёлое новогоднее настроение</option>
+            <option value="tchaikovsky_waltz">🎻 Вальс цветов — Чайковский (живой оркестр)</option>
+            <option value="silent_night">🕯️ Тихая новогодняя ночь — Silent Night (романтика)</option>
+          </select>
+        </div>
+        <audio id="b_audioPlayer" controls preload="none" style="width:100%;height:38px;"></audio>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="upload-zone" id="b_audioDropzone">
+            <input type="file" id="audioUploadInput" class="hidden-file-input" accept="audio/*">
+            <div class="upload-icon-badge" id="b_audioIcon">🎵</div>
+            <div class="upload-meta">
+              <span class="upload-title" id="b_audioTitle">Загрузить свой MP3 трек</span>
+              <span class="upload-sub" id="audioStatus">Играет выбранная живая запись</span>
+            </div>
+            <span class="upload-chip" id="b_audioChip">Выбрать MP3</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label>Кому подарок</label><input type="text" id="f_recipientName"></div>
+        <div class="field"><label>Верхний бейдж</label><input type="text" id="f_badgeText"></div>
+      </div>
+      <div class="field"><label>Вступительный текст</label><textarea id="f_introSubtitle"></textarea></div>
+      <div class="field"><label>Кнопка открытия</label><input type="text" id="f_openButtonText"></div>
+    </section>
+
+    <!-- 2. 1-3 Memory Grid Pages -->
+    <section class="card">
+      <div class="card-head">
+        <h2>2. Страницы с фото, видео и кружочками (от 1 до 3 страниц)</h2>
+        <button class="btn" id="addPageBtn">+ Добавить страницу (макс. 3)</button>
+      </div>
+      <small style="color:var(--muted);line-height:1.45;">
+        На каждой странице от 1 до 6 фото/видео/кружочков Telegram. Они появляются по очереди по 1 тапу в аккуратной сетке без перекрытий.
+      </small>
+      <div id="pagesList" style="display:flex;flex-direction:column;gap:14px;"></div>
+    </section>
+
+    <!-- 3. Wishes -->
+    <section class="card">
+      <div class="card-head">
+        <h2>3. Экран пожеланий / тёплых слов</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="toggle-label"><input type="checkbox" id="f_wishesEnabled" checked> Показать экран</label>
+          <button class="btn" id="fillWishesBtn">✨ Готовые</button>
+          <button class="btn" id="addWishBtn">+ Пункт</button>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field"><label>Бейдж</label><input type="text" id="f_wishesBadge"></div>
+        <div class="field"><label>Заголовок</label><input type="text" id="f_wishesTitle"></div>
+        <div class="field"><label>Подзаголовок</label><input type="text" id="f_wishesSubtitle"></div>
+      </div>
+      <div id="wishesList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <!-- 4. Plans 2027 + Prediction -->
+    <section class="card">
+      <div class="card-head">
+        <h2>4. Общие планы на 2027 и золотой шар предсказаний 🔮</h2>
+      </div>
+      <div class="item-box">
+        <div class="item-box-head">
+          <strong>🎯 Наши планы на 2027</strong>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <label class="toggle-label"><input type="checkbox" id="f_plansEnabled" checked> Включить планы</label>
+            <button class="btn" id="addPlanBtn">+ План</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Заголовок планов</label><input type="text" id="f_plansTitle"></div>
+          <div class="field"><label>Подзаголовок</label><input type="text" id="f_plansSubtitle"></div>
+        </div>
+        <div id="plansList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+      <div class="item-box">
+        <div class="item-box-head">
+          <strong>🔮 Предсказание на 2027</strong>
+          <label class="toggle-label"><input type="checkbox" id="f_predEnabled" checked> Включить предсказание</label>
+        </div>
+        <div class="field"><label>Заголовок экрана</label><input type="text" id="f_predTitle"></div>
+        <div class="field"><label>Текст предсказания</label><textarea id="f_predText"></textarea></div>
+      </div>
+    </section>
+
+    <!-- 5. 17 Gift Wrappers & Certificate Typography -->
+    <section class="card">
+      <div class="card-head">
+        <h2>5. Упаковка билета (17 вариантов) и сертификат</h2>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Обёртка и механика открытия подарка</label>
+          <select id="f_wrapperStyle">
+            <optgroup label="Металлический скретч-слой (стирается)">
+              <option value="scratch_gold">🥇 Золотая фольга</option>
+              <option value="scratch_silver">🥈 Серебряная фольга</option>
+              <option value="scratch_platinum">💎 Платиновая фольга</option>
+            </optgroup>
+            <optgroup label="Подарочная бумага (рвётся клочками!) — 10 видов">
+              <option value="wrap_red_gold">🎁 1. Красная классика с золотыми снежинками</option>
+              <option value="wrap_emerald_tartan">🎄 2. Изумрудная шотландская клетка (тартан)</option>
+              <option value="wrap_craft_pines">🌲 3. Крафт-бумага с хвойными ёлочками</option>
+              <option value="wrap_midnight_stars">🌌 4. Ночное небо с золотыми звёздами</option>
+              <option value="wrap_candy_cane">🍬 5. Красно-белая карамельная полоска</option>
+              <option value="wrap_velvet_burgundy">🍷 6. Бордовый бархат с золотыми ромбами</option>
+              <option value="wrap_frost_blue">❄️ 7. Ледяная синяя бумага со снежинками</option>
+              <option value="wrap_gingerbread">🍪 8. Уютный имбирный пряник</option>
+              <option value="wrap_champagne_dots">🥂 9. Шампанское в золотой горошек</option>
+              <option value="wrap_holly_berries">🌿 10. Белый снег с веточками и ягодами</option>
+            </optgroup>
+            <optgroup label="Коробка и эксклюзивные вау-механики">
+              <option value="unwrap_ribbon_box">🎀 Подарочная коробка с бантиком (крышка слетает!)</option>
+              <option value="unwrap_frost">🧊 Замёрзшее окно (отогрей лёд пальцем!)</option>
+              <option value="unwrap_wax_seal">🕯️ 3 королевские сургучные печати (сорви все!)</option>
+              <option value="unwrap_snowglobe">🎉 Новогодняя хлопушка (нажми 5 раз — бум!)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field">
+          <label>Порог открытия для фольги/бумаги/льда: <strong id="thrVal" style="color:var(--accent);">62%</strong></label>
+          <input type="range" id="f_scratchThreshold" min="35" max="80" value="62">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field"><label>Заголовок экрана подарка</label><input type="text" id="f_scratchHeader"></div>
+        <div class="field"><label>Подзаголовок</label><input type="text" id="f_scratchSubheader"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Верхний бейдж сертификата</label><input type="text" id="f_prizeBadge"></div>
+        <div class="field"><label>Срок действия внизу</label><input type="text" id="f_couponFooter"></div>
+      </div>
+      <div class="field"><label>Главный подарок / текст сертификата</label><input type="text" id="f_prizeTitle"></div>
+      <div class="field"><label>Тёплое пожелание</label><textarea id="f_finalWish"></textarea></div>
+      <div class="field"><label>Подпись</label><input type="text" id="f_senderSign"></div>
+
+      <div class="item-box">
+        <div class="item-box-head"><strong>🖋️ Шрифт, размер и расположение текста сертификата</strong></div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Шрифт</label>
+            <select id="f_certFont">
+              <option value="Cormorant Garamond">Cormorant (классика)</option>
+              <option value="Playfair Display">Playfair (журнальный)</option>
+              <option value="Caveat">Caveat (рукописный)</option>
+              <option value="Marck Script">Marck Script (каллиграфия)</option>
+              <option value="Manrope">Manrope (современный)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Выравнивание</label>
+            <select id="f_certAlign">
+              <option value="center">По центру</option>
+              <option value="left">Слева</option>
+              <option value="right">Справа</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Вертикально</label>
+            <select id="f_certValign">
+              <option value="space-between">Равномерно</option>
+              <option value="center">По центру</option>
+              <option value="flex-start">Сверху</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Размер заголовка: <strong id="tSizeVal" style="color:var(--accent);">27px</strong></label><input type="range" id="f_certTitleSize" min="18" max="38" value="27"></div>
+          <div class="field"><label>Размер текста: <strong id="wSizeVal" style="color:var(--accent);">14px</strong></label><input type="range" id="f_certWishSize" min="11" max="20" value="14"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 1-Click Publish to GitHub Pages (works from iPhone in the subway!) -->
+    <section class="card">
+      <div class="card-head">
+        <h2>6. 🚀 Публикация заказа в 1 клик (с iPhone или ПК)</h2>
+      </div>
+      <small style="color:var(--muted);line-height:1.45;">
+        Заполни один раз свои данные GitHub (сохраняются только в твоём браузере) — потом просто вводи имя ссылки и жми «Опубликовать» прямо с телефона!
+      </small>
+      <div class="grid-3">
+        <div class="field"><label>Ник на GitHub</label><input type="text" id="gh_owner" placeholder="username"></div>
+        <div class="field"><label>Репозиторий</label><input type="text" id="gh_repo" placeholder="ny"></div>
+        <div class="field"><label>GitHub Token (сохранится локально)</label><input type="text" id="gh_token" placeholder="ghp_..."></div>
+      </div>
+      <div class="grid-2" style="align-items:end;">
+        <div class="field">
+          <label>Имя ссылки для этого клиента (латиницей, напр. anna или denis2)</label>
+          <input type="text" id="gh_slug" placeholder="anna">
+        </div>
+        <button class="btn btn-primary" id="publishGhBtn" type="button" style="justify-content:center;height:40px;">🚀 Опубликовать и получить ссылку</button>
+      </div>
+      <div id="ghResultBox" style="display:none;padding:12px;border-radius:12px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.45);font-size:13px;line-height:1.5;"></div>
+    </section>
+  </div>
+
+  <aside class="preview-col">
+    <div class="preview-meta">
+      <span>📱 Чистое превью готового сайта (без верхних плашек)</span>
+      <span id="fileSizeEst">~260 КБ</span>
+    </div>
+    <div class="phone-frame">
+      <iframe id="previewFrame" title="Превью готового сайта"></iframe>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const PRESETS = {
+    romantic: {
+      theme: 'romance',
+      musicTrack: 'sugar_plum',
+      badgeText: '✨ Новогодний подарок · 2027',
+      recipientName: 'Для Ани',
+      introSubtitle: 'Нажми на конверт — внутри наши любимые моменты и сюрприз под обёрткой',
+      openButtonText: 'Открыть подарок ✨',
+      pages: [
+        {
+          title: 'Наши любимые моменты',
+          text: 'Нажимай на экран — кадры и кружочки будут появляться по очереди',
+          items: [
+            { format: 'square', caption: 'Зимняя прогулка', media: '' },
+            { format: 'circle', caption: 'Кружочек с какао', media: '' },
+            { format: 'square', caption: 'Бенгальские огни', media: '' }
+          ]
+        }
+      ],
+      wishesEnabled: true,
+      wishesBadge: '✨ Главное на 2027 год',
+      wishesTitle: 'Почему ты — человек года',
+      wishesSubtitle: 'Три тёплых слова от души',
+      wishesItems: [
+        { icon: '❤️', text: 'За твою улыбку, которая делает лучше даже самый тяжёлый день' },
+        { icon: '✨', text: 'За искренность, поддержку и то, как легко нам вместе' },
+        { icon: '🎄', text: 'Пусть в 2027-м исполнится твоя самая заветная мечта!' }
+      ],
+      plansEnabled: true,
+      plansBadge: '🎯 Контракт на 2027 год',
+      plansTitle: 'Наши планы на 2027',
+      plansSubtitle: 'Нажми на каждый пункт, чтобы утвердить ✨',
+      plansItems: [
+        { icon: '✈️', text: 'Съездить вместе в красивое новое место' },
+        { icon: '🍿', text: 'Устраивать уютные вечера кино и вкусной еды' },
+        { icon: '💛', text: 'Беречь друг друга и радоваться мелочам каждый день' }
+      ],
+      predictionEnabled: true,
+      predictionBadge: '🔮 Новогоднее предсказание',
+      predictionTitle: 'Твоё предсказание на 2027',
+      predictionText: 'В 2027 году тебя ждёт яркое путешествие, неожиданный приятный поворот судьбы и исполнение заветной мечты ✨',
+      wrapperStyle: 'wrap_red_gold',
+      scratchThreshold: 62,
+      scratchHeader: 'А теперь — главный подарок 🎁',
+      scratchSubheader: 'Порви подарочную упаковку пальцем',
+      prizeBadge: 'ПЕРСОНАЛЬНЫЙ СЕРТИФИКАТ',
+      prizeTitle: 'Ужин в нашем любимом месте + главный сюрприз под ёлкой',
+      finalWish: 'Спасибо тебе за каждый день 2026 года. Пусть 2027-й будет ещё теплее, ярче и счастливее!',
+      senderSign: 'С любовью, Максим ❤️',
+      couponFooter: 'Действительно весь 2027 год ✨',
+      certStyle: { fontFamily: 'Cormorant Garamond', titleSize: 27, wishSize: 14, textAlign: 'center', verticalAlign: 'space-between' },
+      customAudio: ''
+    },
+    friend: {
+      theme: 'square',
+      musicTrack: 'deck_halls',
+      badgeText: '🎆 С Новым 2027 годом!',
+      recipientName: 'Для Лёхи',
+      introSubtitle: 'Собрал наши лучшие кадры и спрятал подгон под коробкой с бантиком!',
+      openButtonText: 'Открыть сюрприз 🎆',
+      pages: [
+        {
+          title: 'Лучшие моменты 2026',
+          text: 'Тапай по экрану, чтобы открыть все кадры',
+          items: [
+            { format: 'square', caption: 'Тот самый вечер', media: '' },
+            { format: 'circle', caption: 'Кружочек-легенда', media: '' }
+          ]
+        }
+      ],
+      wishesEnabled: true,
+      wishesBadge: '🎄 Тост на 2027',
+      wishesTitle: 'Чего желаю в новом году',
+      wishesSubtitle: 'Без банальностей, по делу',
+      wishesItems: [
+        { icon: '💸', text: 'Чтобы бабки приходили легко, а задачи закрывались с первого раза' },
+        { icon: '🔥', text: 'Больше крутых поездок и ярких вечеров' },
+        { icon: '🤝', text: 'Оставаться таким же надёжным другом!' }
+      ],
+      plansEnabled: true,
+      plansBadge: '🎯 Планы на 2027',
+      plansTitle: 'Наши цели на новый год',
+      plansSubtitle: 'Утверди каждый пункт тапом 🔥',
+      plansItems: [
+        { icon: '🚗', text: 'Сорваться в спонтанную поездку или на тусу' },
+        { icon: '💸', text: 'Закрыть все цели и поднять доход' },
+        { icon: '🍕', text: 'Чаще собираться вместе без повода!' }
+      ],
+      predictionEnabled: true,
+      predictionBadge: '🔮 Прогноз на 2027',
+      predictionTitle: 'Твоё предсказание на 2027',
+      predictionText: 'В 2027-м удача будет на твоей стороне в самый нужный момент, а самые смелые планы сбудутся легче, чем ты думаешь 🔥',
+      wrapperStyle: 'unwrap_ribbon_box',
+      scratchThreshold: 62,
+      scratchHeader: 'Твой новогодний лут 🎁',
+      scratchSubheader: 'Развяжи бантик на коробке',
+      prizeBadge: 'КУПОН ДЛЯ ЛУЧШЕГО ДРУГА',
+      prizeTitle: 'Бургеры / пицца и вечерняя катка за мой счёт 🍕',
+      finalWish: 'Бро, спасибо за мощный 2026-й! Пусть в 2027 всё складывается легко.',
+      senderSign: 'Обнял, твой друг 🤝',
+      couponFooter: 'Активировать в любой день 2027 года ⚡',
+      certStyle: { fontFamily: 'Manrope', titleSize: 25, wishSize: 14, textAlign: 'center', verticalAlign: 'space-between' },
+      customAudio: ''
+    },
+    basic: {
+      theme: 'fireplace',
+      musicTrack: 'tchaikovsky_waltz',
+      badgeText: '🔥 С Новым 2027 годом!',
+      recipientName: 'Для Кати',
+      introSubtitle: 'Тёплый сюрприз у камина — посмотри фото и открой подарок ✨',
+      openButtonText: 'Открыть подарок 🎁',
+      pages: [
+        {
+          title: 'Тёплые кадры',
+          text: 'Нажми на экран, чтобы появились фото',
+          items: [
+            { format: 'square', caption: 'Самый тёплый момент', media: '' },
+            { format: 'square', caption: 'Уютный вечер', media: '' }
+          ]
+        }
+      ],
+      wishesEnabled: false, wishesBadge: '', wishesTitle: '', wishesSubtitle: '', wishesItems: [],
+      plansEnabled: false, plansBadge: '', plansTitle: '', plansSubtitle: '', plansItems: [],
+      predictionEnabled: true, predictionBadge: '🔮 Предсказание 2027', predictionTitle: 'Твоё предсказание на 2027',
+      predictionText: 'Пусть 2027 год принесёт тебе спокойствие, вдохновение и то самое событие, после которого улыбка не сходит с лица ✨',
+      wrapperStyle: 'scratch_gold',
+      scratchThreshold: 62,
+      scratchHeader: 'Твой подарок ждёт 🎁',
+      scratchSubheader: 'Сотри золотой слой пальцем',
+      prizeBadge: 'НОВОГОДНИЙ СЕРТИФИКАТ',
+      prizeTitle: 'Поход в уютную кофейню + тёплый сюрприз ☕',
+      finalWish: 'С наступающим 2027 годом! Желаю уюта и исполнения заветной мечты.',
+      senderSign: 'С теплом, Влад ✨',
+      couponFooter: 'Действительно весь 2027 год ❄️',
+      certStyle: { fontFamily: 'Caveat', titleSize: 31, wishSize: 15, textAlign: 'center', verticalAlign: 'space-between' },
+      customAudio: ''
+    }
+  };
+
+  let state = JSON.parse(JSON.stringify(PRESETS.romantic));
+  let previewTimer = null;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function compressImageFile(file, maxW, quality) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onerror = reject;
+      r.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(cv.toDataURL('image/jpeg', quality));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  function readFileAsDataUrl(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => res(r.result); r.readAsDataURL(file); });
+  }
+
+  function dataUrlToBlobUrl(dataUrl) {
+    if (!dataUrl || !dataUrl.startsWith('data:')) return dataUrl;
+    const c = dataUrl.indexOf(',');
+    if (c < 0) return dataUrl;
+    const m = dataUrl.slice(5, c).match(/^([^;]+)/);
+    const bin = atob(dataUrl.slice(c + 1));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([arr], { type: m ? m[1] : 'audio/mpeg' }));
+  }
+
+  function buildFullConfig() {
+    const wraps = window.NYWrapAssets || {};
+    return Object.assign({}, state, {
+      sceneImages: window.NYSceneAssets || {},
+      wrapperImage: wraps[state.wrapperStyle] || ''
+    });
+  }
+
+  function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, 360); }
+  function updatePreview() {
+    const html = window.NYGiftEngine.generateGiftHtml(buildFullConfig());
+    document.getElementById('previewFrame').srcdoc = html;
+    document.getElementById('fileSizeEst').textContent = 'Размер файла: ~' + Math.round(new Blob([html]).size / 1024) + ' КБ';
+  }
+
+  function bindSimple(id, key) {
+    const el = document.getElementById(id);
+    el.value = state[key] || '';
+    el.oninput = () => { state[key] = el.value; schedulePreview(); };
+  }
+
+  function renderPages() {
+    const wrap = document.getElementById('pagesList');
+    wrap.innerHTML = '';
+    (state.pages || []).forEach((pg, pIdx) => {
+      const pBox = document.createElement('div');
+      pBox.className = 'page-box';
+      pBox.innerHTML = `
+        <div class="item-box-head">
+          <strong style="color:var(--accent);font-size:14px;">📄 Страница ${pIdx + 1} (фото/видео: ${pg.items.length} из 6)</strong>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn" data-add-item="${pIdx}">+ Добавить фото / кружочек</button>
+            ${state.pages.length > 1 ? `<button class="btn btn-danger" data-del-page="${pIdx}">Удалить страницу</button>` : ''}
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Заголовок страницы</label><input type="text" data-pg-k="title"></div>
+          <div class="field"><label>Подпись / текст сверху</label><input type="text" data-pg-k="text"></div>
+        </div>
+        <div class="page-items-wrap" style="display:flex;flex-direction:column;gap:10px;"></div>
+      `;
+      pBox.querySelector('[data-pg-k="title"]').value = pg.title || '';
+      pBox.querySelector('[data-pg-k="text"]').value = pg.text || '';
+      pBox.querySelectorAll('[data-pg-k]').forEach(inp => {
+        inp.addEventListener('input', () => { state.pages[pIdx][inp.dataset.pgK] = inp.value; schedulePreview(); });
+      });
+      pBox.querySelector('[data-add-item]').addEventListener('click', () => {
+        if (state.pages[pIdx].items.length >= 6) { showToast('На одной странице максимум 6 элементов для красивой сетки'); return; }
+        state.pages[pIdx].items.push({ format: 'square', caption: 'Новый момент', media: '' });
+        renderPages(); schedulePreview();
+      });
+      const delPgBtn = pBox.querySelector('[data-del-page]');
+      if (delPgBtn) {
+        delPgBtn.addEventListener('click', () => { state.pages.splice(pIdx, 1); renderPages(); schedulePreview(); });
+      }
+
+      const itemsWrap = pBox.querySelector('.page-items-wrap');
+      (pg.items || []).forEach((it, iIdx) => {
+        const ib = document.createElement('div');
+        ib.className = 'item-box';
+        const src = it.media || '';
+        const isVid = src.startsWith('data:video');
+        const isCircle = it.format === 'circle';
+        const thumb = src
+          ? (isVid ? `<video class="photo-thumb ${isCircle ? 'is-circle' : ''}" src="${src}" muted loop autoplay playsinline></video>`
+                   : `<img class="photo-thumb ${isCircle ? 'is-circle' : ''}" src="${src}">`)
+          : `<div class="upload-icon-badge ${isCircle ? 'is-circle' : ''}">${isCircle ? '🎬' : '📷'}</div>`;
+        ib.innerHTML = `
+          <div class="item-box-head">
+            <strong>Элемент #${iIdx + 1}</strong>
+            <button class="btn btn-danger" data-del-it="${iIdx}">Удалить</button>
+          </div>
+          <label class="upload-zone ${src ? 'has-file' : ''}">
+            <input type="file" class="hidden-file-input" accept="image/*,video/mp4,video/webm,video/ogg" data-up-it="${iIdx}">
+            ${thumb}
+            <div class="upload-meta">
+              <span class="upload-title">${src ? (isVid ? '✓ Видео загружено (~' + Math.round(src.length * 0.75 / 1024) + ' КБ)' : '✓ Фото загружено (~' + Math.round(src.length * 0.75 / 1024) + ' КБ)') : 'Добавить фото, видео или кружочек'}</span>
+              <span class="upload-sub">${src ? 'Нажми, чтобы заменить файл' : 'Нажми, чтобы выбрать с устройства'}</span>
+            </div>
+            <span class="upload-chip">${src ? 'Заменить' : 'Выбрать'}</span>
+          </label>
+          <div class="grid-2">
+            <div class="field">
+              <label>Вид в сетке</label>
+              <select data-it-k="format">
+                <option value="square">⬛ Скруглённый квадрат</option>
+                <option value="circle">⭕ Кружочек Telegram</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Короткая подпись под фото (необязательно)</label>
+              <input type="text" data-it-k="caption">
+            </div>
+          </div>
+        `;
+        ib.querySelector('[data-it-k="format"]').value = it.format || 'square';
+        ib.querySelector('[data-it-k="caption"]').value = it.caption || '';
+        ib.querySelector('[data-it-k="format"]').addEventListener('change', (e) => {
+          state.pages[pIdx].items[iIdx].format = e.target.value; renderPages(); schedulePreview();
+        });
+        ib.querySelector('[data-it-k="caption"]').addEventListener('input', (e) => {
+          state.pages[pIdx].items[iIdx].caption = e.target.value; schedulePreview();
+        });
+        ib.querySelector('[data-del-it]').addEventListener('click', () => {
+          state.pages[pIdx].items.splice(iIdx, 1); renderPages(); schedulePreview();
+        });
+        ib.querySelector('[data-up-it]').addEventListener('change', async (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          if (f.type.startsWith('video/')) {
+            state.pages[pIdx].items[iIdx].media = await readFileAsDataUrl(f);
+            showToast('Видео загружено 🎬');
+          } else {
+            state.pages[pIdx].items[iIdx].media = await compressImageFile(f, 860, 0.8);
+            showToast('Фото сжато ✨');
+          }
+          renderPages(); schedulePreview();
+        });
+        itemsWrap.appendChild(ib);
+      });
+      wrap.appendChild(pBox);
+    });
+  }
+
+  function renderWishes() {
+    const wrap = document.getElementById('wishesList'); wrap.innerHTML = '';
+    (state.wishesItems || []).forEach((w, idx) => {
+      const box = document.createElement('div'); box.className = 'item-box';
+      box.innerHTML = `
+        <div class="item-box-head"><strong>Пункт #${idx + 1}</strong><button class="btn btn-danger" data-del-w="${idx}">Удалить</button></div>
+        <div class="grid-2" style="grid-template-columns: 95px 1fr;">
+          <div class="field"><label>Эмодзи</label><input type="text" data-wk="icon"></div>
+          <div class="field"><label>Текст пожелания</label><input type="text" data-wk="text"></div>
+        </div>`;
+      box.querySelector('[data-wk="icon"]').value = w.icon || '✨';
+      box.querySelector('[data-wk="text"]').value = w.text || '';
+      box.querySelectorAll('[data-wk]').forEach(inp => inp.addEventListener('input', () => { state.wishesItems[idx][inp.dataset.wk] = inp.value; schedulePreview(); }));
+      box.querySelector('[data-del-w]').addEventListener('click', () => { state.wishesItems.splice(idx, 1); renderWishes(); schedulePreview(); });
+      wrap.appendChild(box);
+    });
+  }
+
+  function renderPlans() {
+    const wrap = document.getElementById('plansList'); wrap.innerHTML = '';
+    (state.plansItems || []).forEach((p, idx) => {
+      const box = document.createElement('div'); box.className = 'item-box';
+      box.innerHTML = `
+        <div class="item-box-head"><strong>План #${idx + 1}</strong><button class="btn btn-danger" data-del-p="${idx}">Удалить</button></div>
+        <div class="grid-2" style="grid-template-columns: 95px 1fr;">
+          <div class="field"><label>Эмодзи</label><input type="text" data-pk="icon"></div>
+          <div class="field"><label>Текст плана</label><input type="text" data-pk="text"></div>
+        </div>`;
+      box.querySelector('[data-pk="icon"]').value = p.icon || '🎯';
+      box.querySelector('[data-pk="text"]').value = p.text || '';
+      box.querySelectorAll('[data-pk]').forEach(inp => inp.addEventListener('input', () => { state.plansItems[idx][inp.dataset.pk] = inp.value; schedulePreview(); }));
+      box.querySelector('[data-del-p]').addEventListener('click', () => { state.plansItems.splice(idx, 1); renderPlans(); schedulePreview(); });
+      wrap.appendChild(box);
+    });
+  }
+
+  const REAL_TRACKS = {
+    sugar_plum:        'https://upload.wikimedia.org/wikipedia/commons/d/d1/Dance_of_the_Sugar_Plum_Fairy_%28ISRC_USUAN1100625%29.mp3',
+    jingle_calm:       'https://upload.wikimedia.org/wikipedia/commons/8/8a/Jingle_Bells_%28Calm%29_%28ISRC_USUAN1100188%29.mp3',
+    merry_xmas:        'https://upload.wikimedia.org/wikipedia/commons/a/a6/We_Wish_you_a_Merry_Christmas_%28ISRC_USUAN1100369%29.mp3',
+    carol_bells:       'https://upload.wikimedia.org/wikipedia/commons/3/32/Carol_of_the_Bells_-_Concert_Band_-_United_States_Air_Force_Band_of_the_Rockies.mp3',
+    frost_waltz:       'https://upload.wikimedia.org/wikipedia/commons/6/62/Frost_Waltz_%28ISRC_USUAN1100516%29.mp3',
+    deck_halls:        'https://upload.wikimedia.org/wikipedia/commons/6/64/Deck_the_Halls_B_%28ISRC_USUAN1100368%29.mp3',
+    tchaikovsky_waltz: 'https://upload.wikimedia.org/wikipedia/commons/e/e4/P.I._Tchaikovsky%27s_Waltz_of_the_Flowers_Performed_by_The_U.S._Army_Band%2C_c._2019.mp3',
+    silent_night:      'https://upload.wikimedia.org/wikipedia/commons/0/0f/Silent_Night_%28ISRC_USUAN1100075%29.mp3'
+  };
+
+  function renderAudioStatus() {
+    const st = document.getElementById('audioStatus');
+    const clr = document.getElementById('clearAudioBtn');
+    const pl = document.getElementById('b_audioPlayer');
+    const dz = document.getElementById('b_audioDropzone');
+    const ic = document.getElementById('b_audioIcon');
+    const tt = document.getElementById('b_audioTitle');
+    const ch = document.getElementById('b_audioChip');
+    if (state.customAudio) {
+      dz.classList.add('has-file');
+      ic.textContent = '🎶';
+      tt.textContent = '✓ Свой MP3 загружен (~' + Math.round(state.customAudio.length * 0.75 / 1024) + ' КБ)';
+      st.textContent = 'Играет целиком · нажми сюда, чтобы заменить';
+      ch.textContent = 'Заменить';
+      clr.style.display = 'inline-flex';
+      pl.src = dataUrlToBlobUrl(state.customAudio);
+    } else {
+      dz.classList.remove('has-file');
+      ic.textContent = '🎵';
+      tt.textContent = 'Загрузить свой MP3 трек';
+      st.textContent = 'Сейчас играет выбранная праздничная мелодия выше';
+      ch.textContent = 'Выбрать MP3';
+      clr.style.display = 'none';
+      pl.src = REAL_TRACKS[state.musicTrack] || REAL_TRACKS.sugar_plum;
+    }
+    pl.load();
+  }
+
+  function renderAllForm() {
+    document.querySelectorAll('.theme-choice').forEach(b => b.classList.toggle('active', b.dataset.theme === state.theme));
+    const ms = document.getElementById('f_musicTrack');
+    ms.value = REAL_TRACKS[state.musicTrack] ? state.musicTrack : 'sugar_plum';
+    ms.onchange = () => { state.musicTrack = ms.value; renderAudioStatus(); schedulePreview(); };
+    const ws = document.getElementById('f_wrapperStyle'); ws.value = state.wrapperStyle || 'scratch_gold'; ws.onchange = () => { state.wrapperStyle = ws.value; schedulePreview(); };
+
+    bindSimple('f_recipientName', 'recipientName'); bindSimple('f_badgeText', 'badgeText');
+    bindSimple('f_introSubtitle', 'introSubtitle'); bindSimple('f_openButtonText', 'openButtonText');
+    bindSimple('f_wishesBadge', 'wishesBadge'); bindSimple('f_wishesTitle', 'wishesTitle'); bindSimple('f_wishesSubtitle', 'wishesSubtitle');
+    bindSimple('f_plansTitle', 'plansTitle'); bindSimple('f_plansSubtitle', 'plansSubtitle');
+    bindSimple('f_predTitle', 'predictionTitle'); bindSimple('f_predText', 'predictionText');
+    bindSimple('f_scratchHeader', 'scratchHeader'); bindSimple('f_scratchSubheader', 'scratchSubheader');
+    bindSimple('f_prizeBadge', 'prizeBadge'); bindSimple('f_couponFooter', 'couponFooter');
+    bindSimple('f_prizeTitle', 'prizeTitle'); bindSimple('f_finalWish', 'finalWish'); bindSimple('f_senderSign', 'senderSign');
+
+    const wCb = document.getElementById('f_wishesEnabled'); wCb.checked = state.wishesEnabled !== false; wCb.onchange = () => { state.wishesEnabled = wCb.checked; schedulePreview(); };
+    const pCb = document.getElementById('f_plansEnabled'); pCb.checked = state.plansEnabled !== false; pCb.onchange = () => { state.plansEnabled = pCb.checked; schedulePreview(); };
+    const prCb = document.getElementById('f_predEnabled'); prCb.checked = state.predictionEnabled !== false; prCb.onchange = () => { state.predictionEnabled = prCb.checked; schedulePreview(); };
+
+    const thr = document.getElementById('f_scratchThreshold'); thr.value = state.scratchThreshold || 62;
+    document.getElementById('thrVal').textContent = thr.value + '%';
+    thr.oninput = () => { state.scratchThreshold = Number(thr.value); document.getElementById('thrVal').textContent = thr.value + '%'; schedulePreview(); };
+
+    state.certStyle = Object.assign({ fontFamily: 'Cormorant Garamond', titleSize: 27, wishSize: 14, textAlign: 'center', verticalAlign: 'space-between' }, state.certStyle || {});
+    const cf = document.getElementById('f_certFont'); cf.value = state.certStyle.fontFamily; cf.onchange = () => { state.certStyle.fontFamily = cf.value; schedulePreview(); };
+    const ca = document.getElementById('f_certAlign'); ca.value = state.certStyle.textAlign; ca.onchange = () => { state.certStyle.textAlign = ca.value; schedulePreview(); };
+    const cv = document.getElementById('f_certValign'); cv.value = state.certStyle.verticalAlign; cv.onchange = () => { state.certStyle.verticalAlign = cv.value; schedulePreview(); };
+    const ts = document.getElementById('f_certTitleSize'); ts.value = state.certStyle.titleSize; document.getElementById('tSizeVal').textContent = ts.value + 'px';
+    ts.oninput = () => { state.certStyle.titleSize = Number(ts.value); document.getElementById('tSizeVal').textContent = ts.value + 'px'; schedulePreview(); };
+    const ws2 = document.getElementById('f_certWishSize'); ws2.value = state.certStyle.wishSize; document.getElementById('wSizeVal').textContent = ws2.value + 'px';
+    ws2.oninput = () => { state.certStyle.wishSize = Number(ws2.value); document.getElementById('wSizeVal').textContent = ws2.value + 'px'; schedulePreview(); };
+
+    renderPages(); renderWishes(); renderPlans(); renderAudioStatus(); updatePreview();
+  }
+
+  document.querySelectorAll('.theme-choice').forEach(b => b.addEventListener('click', () => {
+    state.theme = b.dataset.theme;
+    document.querySelectorAll('.theme-choice').forEach(x => x.classList.toggle('active', x === b));
+    schedulePreview();
+  }));
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    state = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset])); renderAllForm(); showToast('Шаблон загружен ✨');
+  }));
+  document.getElementById('addPageBtn').addEventListener('click', () => {
+    if (state.pages.length >= 3) { showToast('Максимум 3 страницы с фото и видео'); return; }
+    state.pages.push({ title: 'Страница ' + (state.pages.length + 1), text: 'Нажимай на экран', items: [{ format: 'square', caption: 'Новый момент', media: '' }] });
+    renderPages(); schedulePreview();
+  });
+  document.getElementById('addWishBtn').addEventListener('click', () => {
+    state.wishesEnabled = true; document.getElementById('f_wishesEnabled').checked = true;
+    state.wishesItems.push({ icon: '✨', text: 'Новое тёплое пожелание' }); renderWishes(); schedulePreview();
+  });
+  document.getElementById('fillWishesBtn').addEventListener('click', () => {
+    state.wishesEnabled = true; document.getElementById('f_wishesEnabled').checked = true;
+    state.wishesItems = [
+      { icon: '❤️', text: 'За твою искренность и тепло каждый день' },
+      { icon: '🌟', text: 'Пусть 2027-й принесёт больше поводов для радости' },
+      { icon: '🎁', text: 'И пусть главная мечта обязательно сбудется!' }
+    ];
+    renderWishes(); schedulePreview(); showToast('Пожелания подставлены ✨');
+  });
+  document.getElementById('addPlanBtn').addEventListener('click', () => {
+    state.plansEnabled = true; document.getElementById('f_plansEnabled').checked = true;
+    state.plansItems.push({ icon: '🎯', text: 'Новый классный план на 2027' });
+    renderPlans(); schedulePreview();
+  });
+  document.getElementById('audioUploadInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    state.customAudio = await readFileAsDataUrl(f); renderAudioStatus(); schedulePreview(); showToast('Свой трек загружен 🎶');
+  });
+  document.getElementById('clearAudioBtn').addEventListener('click', () => {
+    state.customAudio = ''; document.getElementById('audioUploadInput').value = ''; renderAudioStatus(); schedulePreview();
+  });
+  document.getElementById('refreshPreviewBtn').addEventListener('click', () => { updatePreview(); showToast('Превью обновлено'); });
+  document.getElementById('saveDraftBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'draft.nyorder'; a.click(); showToast('Черновик сохранён 💾');
+  });
+  document.getElementById('loadOrderBtn').addEventListener('click', () => document.getElementById('loadOrderInput').click());
+  document.getElementById('loadOrderInput').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const parsed = JSON.parse(await f.text());
+      state = Object.assign(JSON.parse(JSON.stringify(PRESETS.romantic)), parsed);
+      renderAllForm();
+      showToast('Анкета клиента загружена автоматически! 🚀 Проверь превью и скачай index.html');
+    } catch (err) { showToast('Не удалось прочитать файл анкеты'); }
+  });
+  document.getElementById('exportHtmlBtn').addEventListener('click', () => {
+    const html = window.NYGiftEngine.generateGiftHtml(buildFullConfig());
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'index.html'; a.click();
+    showToast('Готовый сайт index.html скачан! 🎉');
+  });
+
+  // 1-Click Publish to GitHub Pages (works directly from iPhone Safari!)
+  const ghOwnerEl = document.getElementById('gh_owner');
+  const ghRepoEl = document.getElementById('gh_repo');
+  const ghTokenEl = document.getElementById('gh_token');
+  const ghSlugEl = document.getElementById('gh_slug');
+  ghOwnerEl.value = localStorage.getItem('ny_gh_owner') || '';
+  ghRepoEl.value = localStorage.getItem('ny_gh_repo') || 'ny';
+  ghTokenEl.value = localStorage.getItem('ny_gh_token') || '';
+  [ghOwnerEl, ghRepoEl, ghTokenEl].forEach(el => {
+    el.addEventListener('input', () => {
+      localStorage.setItem('ny_gh_owner', ghOwnerEl.value.trim());
+      localStorage.setItem('ny_gh_repo', ghRepoEl.value.trim());
+      localStorage.setItem('ny_gh_token', ghTokenEl.value.trim());
+    });
+  });
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  document.getElementById('publishGhBtn').addEventListener('click', async () => {
+    const owner = ghOwnerEl.value.trim();
+    const repo = ghRepoEl.value.trim();
+    const token = ghTokenEl.value.trim();
+    const slug = (ghSlugEl.value.trim() || 'gift-' + Date.now().toString(36)).replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
+    if (!owner || !repo || !token) {
+      showToast('Сначала заполни Ник GitHub, Репозиторий и Token');
+      return;
+    }
+    const btn = document.getElementById('publishGhBtn');
+    const resBox = document.getElementById('ghResultBox');
+    btn.disabled = true;
+    btn.textContent = '⏳ Публикуем...';
+    try {
+      const html = window.NYGiftEngine.generateGiftHtml(buildFullConfig());
+      const path = slug + '/index.html';
+      const apiUrl = 'https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/contents/' + path;
+      const headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+
+      // Check if file exists to grab sha for overwrite
+      let sha = null;
+      const getResp = await fetch(apiUrl, { headers });
+      if (getResp.ok) {
+        const existing = await getResp.json();
+        sha = existing.sha;
+      }
+
+      const body = { message: 'Publish gift: ' + slug, content: utf8ToBase64(html) };
+      if (sha) body.sha = sha;
+      const putResp = await fetch(apiUrl, { method: 'PUT', headers, body: JSON.stringify(body) });
+      if (!putResp.ok) {
+        const errTxt = await putResp.text();
+        throw new Error('GitHub error ' + putResp.status + ': ' + errTxt.slice(0, 140));
+      }
+      const liveUrl = 'https://' + owner + '.github.io/' + repo + '/' + slug + '/';
+      resBox.style.display = 'block';
+      resBox.innerHTML = '✅ <strong>Опубликовано!</strong> Через 20–40 сек ссылка откроется на любом iPhone и Android:<br><a href="' + liveUrl + '" target="_blank" style="color:#ffe5a3;font-weight:800;word-break:break-all;">' + liveUrl + '</a>';
+      try { await navigator.clipboard.writeText(liveUrl); showToast('Ссылка скопирована в буфер! 🚀'); }
+      catch (e) { showToast('Опубликовано! Скопируй ссылку ниже 🚀'); }
+    } catch (err) {
+      resBox.style.display = 'block';
+      resBox.innerHTML = '❌ Ошибка публикации: ' + err.message;
+      showToast('Ошибка публикации — проверь токен/репозиторий');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🚀 Опубликовать и получить ссылку';
+    }
+  });
+
+  renderAllForm();
+})();
+</script>
+</body>
+</html>
