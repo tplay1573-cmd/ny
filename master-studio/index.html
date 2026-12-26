@@ -984,9 +984,33 @@
       }
       const liveUrl = 'https://' + owner + '.github.io/' + repo + '/' + slug + '/';
       resBox.style.display = 'block';
-      resBox.innerHTML = '✅ <strong>Опубликовано!</strong> Через 20–40 сек ссылка откроется на любом iPhone и Android:<br><a href="' + liveUrl + '" target="_blank" style="color:#ffe5a3;font-weight:800;word-break:break-all;">' + liveUrl + '</a>';
-      try { await navigator.clipboard.writeText(liveUrl); showToast('Ссылка скопирована в буфер! 🚀'); }
-      catch (e) { showToast('Опубликовано! Скопируй ссылку ниже 🚀'); }
+      resBox.style.background = 'rgba(244,207,135,0.12)';
+      resBox.style.borderColor = 'rgba(244,207,135,0.45)';
+      resBox.innerHTML = '⏳ <strong>Файл загружен на GitHub!</strong> Ждём, пока откроется ссылка (обычно 25–55 сек)...<br><span style="font-size:12px;color:var(--muted);">Не отправляй клиенту раньше зелёной галочки, чтобы не было 404.</span>';
+
+      // Auto-poll liveUrl until GitHub Pages finishes building and serves 200 OK
+      let isLive = false;
+      const startPoll = Date.now();
+      for (let attempt = 0; attempt < 22; attempt++) {
+        await new Promise(r => setTimeout(r, 4000));
+        const elapsed = Math.round((Date.now() - startPoll) / 1000);
+        btn.textContent = '⏳ Проверяем ссылку (' + elapsed + 'с)...';
+        try {
+          const chk = await fetch(liveUrl + '?chk=' + Date.now(), { cache: 'no-store' });
+          if (chk.ok) { isLive = true; break; }
+        } catch (e) {}
+      }
+
+      resBox.style.background = 'rgba(74,222,128,0.12)';
+      resBox.style.borderColor = 'rgba(74,222,128,0.45)';
+      if (isLive) {
+        resBox.innerHTML = '✅ <strong>Ссылка проверена и 100% открывается!</strong> Можно смело отправлять клиенту:<br><a href="' + liveUrl + '" target="_blank" style="color:#ffe5a3;font-weight:800;word-break:break-all;">' + liveUrl + '</a>';
+        try { await navigator.clipboard.writeText(liveUrl); showToast('Готово! Рабочая ссылка скопирована 🚀'); }
+        catch (e) { showToast('Готово! Ссылка уже работает 🚀'); }
+      } else {
+        resBox.innerHTML = '✅ <strong>Загружено!</strong> GitHub ещё дособирает страницу (обычно до 1–2 мин). Проверь ссылку перед отправкой:<br><a href="' + liveUrl + '" target="_blank" style="color:#ffe5a3;font-weight:800;word-break:break-all;">' + liveUrl + '</a>';
+        showToast('Загружено! Проверь ссылку через полминуты');
+      }
     } catch (err) {
       resBox.style.display = 'block';
       resBox.innerHTML = '❌ Ошибка публикации: ' + err.message;

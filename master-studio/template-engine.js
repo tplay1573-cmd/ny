@@ -1707,7 +1707,7 @@
   // ==================== INTERACTIVE PLANS 2027 ====================
   document.getElementById('plansBadge').textContent = CONFIG.plansBadge || '🎯 Контракт на 2027 год';
   document.getElementById('plansTitle').textContent = CONFIG.plansTitle || 'Наши планы на 2027';
-  document.getElementById('plansSubtitle').textContent = CONFIG.plansSubtitle || 'Нажми на каждый пункт, чтобы утвердить ✨';
+  document.getElementById('plansSubtitle').textContent = CONFIG.plansSubtitle || 'Отметь планы, которые тебе по душе ✨';
   const plansListEl = document.getElementById('plansList');
   const plansNextBtn = document.getElementById('plansNextBtn');
   let signedPlansCount = 0;
@@ -1724,14 +1724,18 @@
           '<div class="plan-emoji">' + escapeInline(pl.icon || '🎯') + '</div>' +
           '<div class="plan-text">' + escapeInline(pl.text || '') + '</div>' +
         '</div>' +
-        '<div class="plan-stamp">Утвердить</div>';
+        '<div class="plan-stamp">Выбрать</div>';
       btn.addEventListener('click', () => {
-        if (btn.classList.contains('signed')) return;
-        btn.classList.add('signed');
-        btn.querySelector('.plan-stamp').textContent = '✓ Договорились';
-        signedPlansCount++;
-        AudioEngine.playCorrect();
-        launchConfetti(signedPlansCount >= plansItems.length ? 55 : 18, 0.5);
+        const willSign = !btn.classList.contains('signed');
+        btn.classList.toggle('signed', willSign);
+        btn.querySelector('.plan-stamp').textContent = willSign ? '✓ Договорились' : 'Выбрать';
+        signedPlansCount += willSign ? 1 : -1;
+        if (willSign) {
+          AudioEngine.playCorrect();
+          launchConfetti(signedPlansCount >= plansItems.length ? 55 : 18, 0.5);
+        } else {
+          AudioEngine.playPopCard();
+        }
         syncPlansNextBtn();
       });
       plansListEl.appendChild(btn);
@@ -1740,10 +1744,13 @@
   }
 
   function syncPlansNextBtn() {
-    if (signedPlansCount >= plansItems.length) {
-      plansNextBtn.textContent = hasPrediction ? 'К предсказанию 🔮' : 'К главному подарку 🎁';
+    const destLabel = hasPrediction ? 'К предсказанию 🔮' : 'К главному подарку 🎁';
+    if (signedPlansCount >= plansItems.length && plansItems.length > 0) {
+      plansNextBtn.textContent = 'Все утверждены! ' + destLabel;
+    } else if (signedPlansCount > 0) {
+      plansNextBtn.textContent = 'Договорились (' + signedPlansCount + ') · ' + destLabel;
     } else {
-      plansNextBtn.textContent = 'Утвердить следующий план ✨';
+      plansNextBtn.textContent = destLabel;
     }
   }
 
@@ -1752,13 +1759,8 @@
   }
 
   plansNextBtn.addEventListener('click', () => {
-    const unsigned = plansListEl.querySelector('.plan-card:not(.signed)');
-    if (unsigned) {
-      unsigned.click();
-    } else {
-      AudioEngine.playPopCard();
-      goAfter('screenPlans');
-    }
+    AudioEngine.playPopCard();
+    goAfter('screenPlans');
   });
   document.getElementById('plansBackBtn').addEventListener('click', () => { AudioEngine.playPopCard(); goBefore('screenPlans'); });
 
