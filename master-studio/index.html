@@ -416,18 +416,29 @@
         Заполни один раз свои данные GitHub (сохраняются только в твоём браузере) — потом просто вводи имя ссылки и жми «Опубликовать» прямо с телефона!
       </small>
       <div class="grid-3">
-        <div class="field"><label>Ник на GitHub</label><input type="text" id="gh_owner" placeholder="username"></div>
-        <div class="field"><label>Репозиторий</label><input type="text" id="gh_repo" placeholder="ny"></div>
-        <div class="field"><label>GitHub Token (сохранится локально)</label><input type="text" id="gh_token" placeholder="ghp_..."></div>
+        <div class="field"><label>Ник на GitHub</label><input type="text" id="gh_owner" placeholder="tplay1573-cmd" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+        <div class="field"><label>Репозиторий</label><input type="text" id="gh_repo" placeholder="ny" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+        <div class="field"><label>GitHub Token (скрыт точками)</label><input type="password" id="gh_token" placeholder="ghp_..." autocomplete="off"></div>
       </div>
       <div class="grid-2" style="align-items:end;">
         <div class="field">
           <label>Имя ссылки для этого клиента (латиницей, напр. anna или denis2)</label>
-          <input type="text" id="gh_slug" placeholder="anna">
+          <input type="text" id="gh_slug" placeholder="anna" autocapitalize="none" autocorrect="off" spellcheck="false">
         </div>
         <button class="btn btn-primary" id="publishGhBtn" type="button" style="justify-content:center;height:40px;">🚀 Опубликовать и получить ссылку</button>
       </div>
       <div id="ghResultBox" style="display:none;padding:12px;border-radius:12px;background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.45);font-size:13px;line-height:1.5;"></div>
+
+      <div class="item-box" style="margin-top:4px;">
+        <div class="item-box-head">
+          <strong>💳 Быстрое сообщение на оплату (1 клик для Telegram)</strong>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Цена (BYN)</label><input type="text" id="pay_price" placeholder="15 BYN"></div>
+          <div class="field"><label>Куда перевести (карта / банк / телефон)</label><input type="text" id="pay_card" placeholder="4255 .... (Альфа-Банк)"></div>
+        </div>
+        <button class="btn" id="copyPayMsgBtn" type="button" style="justify-content:center;border-color:rgba(244,207,135,0.4);color:var(--accent);">💳 Скопировать сообщение клиенту на оплату</button>
+      </div>
     </section>
   </div>
 
@@ -911,7 +922,27 @@
     try {
       const parsed = JSON.parse(await f.text());
       state = Object.assign(JSON.parse(JSON.stringify(PRESETS.romantic)), parsed);
-      renderAllForm();
+      // Quick payment reply template (saved locally in Safari/Chrome)
+  const payPriceEl = document.getElementById('pay_price');
+  const payCardEl = document.getElementById('pay_card');
+  payPriceEl.value = localStorage.getItem('ny_pay_price') || '15 BYN';
+  payCardEl.value = localStorage.getItem('ny_pay_card') || '';
+  [payPriceEl, payCardEl].forEach(el => {
+    el.addEventListener('input', () => {
+      localStorage.setItem('ny_pay_price', payPriceEl.value.trim());
+      localStorage.setItem('ny_pay_card', payCardEl.value.trim());
+    });
+  });
+  document.getElementById('copyPayMsgBtn').addEventListener('click', async () => {
+    const price = payPriceEl.value.trim() || '15 BYN';
+    const card = payCardEl.value.trim() || '[впиши номер карты]';
+    const who = (state.recipientName || 'твоя открытка').trim();
+    const msg = 'Готово! ✨ Открытка «' + who + '» уже собрана — посмотри превью выше, всё ли нравится?\n\nЕсли всё супер — стоимость ' + price + ', перевести можно сюда:\n' + card + '\n\nКак переведёшь — скинь скрин, и через минуту пришлю готовую живую ссылку (работает и на iPhone, и на Android) 🎄🎁';
+    try { await navigator.clipboard.writeText(msg); showToast('Сообщение на оплату скопировано 💳'); }
+    catch (e) { prompt('Скопируй сообщение клиенту:', msg); }
+  });
+
+  renderAllForm();
       showToast('Анкета клиента загружена автоматически! 🚀 Проверь превью и скачай index.html');
     } catch (err) { showToast('Не удалось прочитать файл анкеты'); }
   });
@@ -1019,6 +1050,26 @@
       btn.disabled = false;
       btn.textContent = '🚀 Опубликовать и получить ссылку';
     }
+  });
+
+  // Quick payment reply template (saved locally in Safari/Chrome)
+  const payPriceEl = document.getElementById('pay_price');
+  const payCardEl = document.getElementById('pay_card');
+  payPriceEl.value = localStorage.getItem('ny_pay_price') || '15 BYN';
+  payCardEl.value = localStorage.getItem('ny_pay_card') || '';
+  [payPriceEl, payCardEl].forEach(el => {
+    el.addEventListener('input', () => {
+      localStorage.setItem('ny_pay_price', payPriceEl.value.trim());
+      localStorage.setItem('ny_pay_card', payCardEl.value.trim());
+    });
+  });
+  document.getElementById('copyPayMsgBtn').addEventListener('click', async () => {
+    const price = payPriceEl.value.trim() || '15 BYN';
+    const card = payCardEl.value.trim() || '[впиши номер карты]';
+    const who = (state.recipientName || 'твоя открытка').trim();
+    const msg = 'Готово! ✨ Открытка «' + who + '» уже собрана — посмотри превью выше, всё ли нравится?\n\nЕсли всё супер — стоимость ' + price + ', перевести можно сюда:\n' + card + '\n\nКак переведёшь — скинь скрин, и через минуту пришлю готовую живую ссылку (работает и на iPhone, и на Android) 🎄🎁';
+    try { await navigator.clipboard.writeText(msg); showToast('Сообщение на оплату скопировано 💳'); }
+    catch (e) { prompt('Скопируй сообщение клиенту:', msg); }
   });
 
   renderAllForm();
