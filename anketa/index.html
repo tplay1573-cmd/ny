@@ -1277,7 +1277,7 @@
         ib.innerHTML = `
           <div class="item-head"><strong>Фото / видео #${iIdx + 1}</strong><button class="btn btn-danger" type="button" data-deli="${iIdx}">Удалить</button></div>
           <label class="upload-zone ${src ? 'has-file' : ''}">
-            <input type="file" class="hidden-file-input" accept="image/*,video/mp4,video/webm" data-up="${iIdx}">
+            <input type="file" class="hidden-file-input" accept="image/*,video/*" data-up="${iIdx}">
             ${thumb}
             <div class="upload-meta">
               <span class="upload-title">${src ? (isVid ? '✓ Видео / кружочек загружен' : '✓ Фото загружено') : 'Добавить фото, видео или кружочек'}</span>
