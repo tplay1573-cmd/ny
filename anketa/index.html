@@ -212,6 +212,19 @@
   .upload-zone.has-file .upload-chip {
     background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.18); color: var(--text);
   }
+  .upload-zone.is-compressing {
+    pointer-events: none; border-style: solid; border-color: rgba(246, 213, 145, 0.65);
+    background: rgba(246, 213, 145, 0.08);
+  }
+  .upload-prog-track {
+    width: 100%; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.12);
+    overflow: hidden; margin-top: 4px; display: none;
+  }
+  .upload-zone.is-compressing .upload-prog-track { display: block; }
+  .upload-prog-fill {
+    width: 0%; height: 100%; background: var(--accent-grad); border-radius: 99px;
+    transition: width 0.2s linear;
+  }
   @media (max-width: 440px) { .upload-chip { display: none; } }
 
   .photo-thumb {
@@ -1224,6 +1237,172 @@
   function readDataUrl(file) {
     return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = () => res(r.result); r.readAsDataURL(file); });
   }
+
+  // Automatic hardware-accelerated browser video compressor (works on iPhone Safari, Android Chrome & PC!)
+  async function compressVideoFile(file, onProgress) {
+    const origMb = file.size / 1024 / 1024;
+    // Small videos (e.g. Telegram circles <= 4.5 MB) don't need re-encoding — instant load!
+    if (origMb <= 4.5) {
+      return { dataUrl: await readDataUrl(file), origMb: origMb, finalMb: origMb, compressed: false };
+    }
+    if (typeof MediaRecorder === 'undefined') {
+      return { dataUrl: await readDataUrl(file), origMb: origMb, finalMb: origMb, compressed: false };
+    }
+
+    const mimeCandidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1.4d401e,mp4a.40.2',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    let chosenMime = '';
+    for (let i = 0; i < mimeCandidates.length; i++) {
+      try {
+        if (MediaRecorder.isTypeSupported(mimeCandidates[i])) { chosenMime = mimeCandidates[i]; break; }
+      } catch (e) {}
+    }
+
+    // Unlock AudioContext synchronously while user gesture is still active
+    let ac = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) { ac = new AC(); if (ac.state === 'suspended') ac.resume().catch(() => {}); }
+    } catch (e) { ac = null; }
+
+    const blobUrl = URL.createObjectURL(file);
+    const vid = document.createElement('video');
+    vid.src = blobUrl;
+    vid.playsInline = true;
+    vid.setAttribute('playsinline', '');
+    vid.setAttribute('webkit-playsinline', '');
+    vid.preload = 'auto';
+    vid.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+    document.body.appendChild(vid);
+
+    let streamToStop = [];
+    let drawTimer = 0;
+    try {
+      await new Promise((resolve, reject) => {
+        vid.onloadedmetadata = resolve;
+        vid.onerror = () => reject(new Error('video metadata error'));
+        setTimeout(() => reject(new Error('video metadata timeout')), 15000);
+      });
+
+      const vw = vid.videoWidth || 540;
+      const vh = vid.videoHeight || 540;
+      const maxDim = 540;
+      const scale = Math.min(1, maxDim / Math.max(vw, vh));
+      const tw = Math.max(2, Math.floor((vw * scale) / 2) * 2);
+      const th = Math.max(2, Math.floor((vh * scale) / 2) * 2);
+      const rawDur = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : 15;
+      const maxDur = Math.min(rawDur, 60); // cap at 60s so huge movies never hang mobile
+
+      const canvas = document.createElement('canvas');
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx2d = canvas.getContext('2d');
+      const canvasStream = canvas.captureStream ? canvas.captureStream(24) : null;
+      if (!canvasStream) throw new Error('captureStream unsupported');
+      streamToStop.push(canvasStream);
+
+      const tracks = canvasStream.getVideoTracks().slice();
+
+      // Route audio silently into MediaStreamDestination so audio is preserved without playing through speakers
+      let audioAttached = false;
+      if (ac) {
+        try {
+          if (ac.state === 'suspended') await ac.resume().catch(() => {});
+          const srcNode = ac.createMediaElementSource(vid);
+          const destNode = ac.createMediaStreamDestination();
+          srcNode.connect(destNode);
+          destNode.stream.getAudioTracks().forEach(t => tracks.push(t));
+          streamToStop.push(destNode.stream);
+          audioAttached = true;
+        } catch (e) {}
+      }
+      if (!audioAttached && (vid.captureStream || vid.mozCaptureStream)) {
+        try {
+          const vs = vid.captureStream ? vid.captureStream() : vid.mozCaptureStream();
+          vs.getAudioTracks().forEach(t => tracks.push(t));
+          streamToStop.push(vs);
+          audioAttached = true;
+        } catch (e) {}
+      }
+
+      const combined = new MediaStream(tracks);
+      // Target ~5.5 MB max output per video so card stays lightning fast on mobile & GitHub
+      const targetBitsPerSec = Math.max(320000, Math.min(1300000, Math.floor((5.5 * 8 * 1024 * 1024) / Math.max(4, maxDur)) - 80000));
+      const recOpts = { videoBitsPerSecond: targetBitsPerSec, audioBitsPerSecond: 64000 };
+      if (chosenMime) recOpts.mimeType = chosenMime;
+
+      let recorder;
+      try { recorder = new MediaRecorder(combined, recOpts); }
+      catch (e) { recorder = new MediaRecorder(combined); }
+
+      const chunks = [];
+      recorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+
+      const donePromise = new Promise((resolve) => {
+        recorder.onstop = () => {
+          const outMime = (recorder.mimeType || chosenMime || 'video/mp4').split(';')[0];
+          resolve(new Blob(chunks, { type: outMime }));
+        };
+      });
+
+      vid.currentTime = 0;
+      vid.muted = !audioAttached;
+      try {
+        await vid.play();
+      } catch (playErr) {
+        // iOS Safari fallback if unmuted play gesture expired
+        vid.muted = true;
+        await vid.play();
+      }
+
+      recorder.start(250);
+
+      await new Promise((resolve) => {
+        let finished = false;
+        function finish() {
+          if (finished) return;
+          finished = true;
+          clearInterval(drawTimer);
+          try { vid.pause(); } catch (e) {}
+          try { if (recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+          resolve();
+        }
+        vid.onended = finish;
+        drawTimer = setInterval(() => {
+          if (vid.ended || vid.currentTime >= maxDur) { finish(); return; }
+          try { ctx2d.drawImage(vid, 0, 0, tw, th); } catch (e) {}
+          if (onProgress) {
+            const pct = Math.min(99, Math.max(1, Math.round((vid.currentTime / Math.max(0.5, maxDur)) * 100)));
+            onProgress(pct, Math.round(vid.currentTime), Math.round(maxDur), rawDur > 60.5);
+          }
+        }, 42);
+      });
+
+      const outBlob = await donePromise;
+      const finalMb = outBlob.size / 1024 / 1024;
+      if (outBlob.size > 5000 && outBlob.size < file.size) {
+        const dataUrl = await readDataUrl(outBlob);
+        return { dataUrl: dataUrl, origMb: origMb, finalMb: finalMb, compressed: true };
+      }
+      return { dataUrl: await readDataUrl(file), origMb: origMb, finalMb: origMb, compressed: false };
+    } catch (err) {
+      // Fallback: if compression failed on an exotic browser, use original if safe
+      return { dataUrl: await readDataUrl(file), origMb: origMb, finalMb: origMb, compressed: false };
+    } finally {
+      clearInterval(drawTimer);
+      streamToStop.forEach(s => { try { s.getTracks().forEach(t => t.stop()); } catch (e) {} });
+      try { vid.pause(); vid.removeAttribute('src'); vid.load(); vid.remove(); } catch (e) {}
+      try { if (ac && ac.state !== 'closed') ac.close(); } catch (e) {}
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
   async function checkZeroPaddedAudio(file) {
     try {
       if (file.size < 200000) return false;
@@ -1280,8 +1459,9 @@
             <input type="file" class="hidden-file-input" accept="image/*,video/*" data-up="${iIdx}">
             ${thumb}
             <div class="upload-meta">
-              <span class="upload-title">${src ? (isVid ? '✓ Видео / кружочек загружен' : '✓ Фото загружено') : 'Добавить фото, видео или кружочек'}</span>
-              <span class="upload-sub">${src ? 'Нажми сюда, чтобы заменить файл' : 'Нажми, чтобы выбрать из галереи'}</span>
+              <span class="upload-title">${src ? (isVid ? '✓ Видео / кружочек загружен (' + (src.length * 0.75 / 1024 / 1024).toFixed(1) + ' МБ)' : '✓ Фото загружено') : 'Добавить фото, видео или кружочек'}</span>
+              <span class="upload-sub">${src ? 'Нажми сюда, чтобы заменить файл' : 'Фото и видео до 1 мин (сжимаются автоматически ✨)'}</span>
+              <div class="upload-prog-track"><div class="upload-prog-fill"></div></div>
             </div>
             <span class="upload-chip">${src ? 'Заменить' : 'Выбрать'}</span>
           </label>
@@ -1296,7 +1476,29 @@
         ib.querySelector('[data-deli]').addEventListener('click', () => { state.pages[pIdx].items.splice(iIdx, 1); renderPages(); renderLivePreview(); });
         ib.querySelector('[data-up]').addEventListener('change', async (e) => {
           const f = e.target.files[0]; if (!f) return;
-          state.pages[pIdx].items[iIdx].media = f.type.startsWith('video/') ? await readDataUrl(f) : await compressImg(f);
+          if (f.type.startsWith('video/')) {
+            const zone = ib.querySelector('.upload-zone');
+            const titleEl = ib.querySelector('.upload-title');
+            const subEl = ib.querySelector('.upload-sub');
+            const fillEl = ib.querySelector('.upload-prog-fill');
+            const chipEl = ib.querySelector('.upload-chip');
+            const origMb = (f.size / 1024 / 1024);
+            if (origMb > 4.5) {
+              zone.classList.add('is-compressing');
+              titleEl.textContent = '⏳ Сжимаем видео (' + origMb.toFixed(1) + ' МБ)...';
+              subEl.textContent = 'Подожди немного — оптимизируем для быстрой загрузки на телефонах';
+              if (chipEl) chipEl.textContent = '0%';
+            }
+            const res = await compressVideoFile(f, (pct, curS, totS, wasTrimmed) => {
+              if (fillEl) fillEl.style.width = pct + '%';
+              if (titleEl) titleEl.textContent = '⏳ Сжимаем видео: ' + pct + '% (' + curS + 'с / ' + totS + 'с)';
+              if (wasTrimmed && subEl) subEl.textContent = 'Видео длиннее 1 минуты — сохраняем первую минуту для быстрой загрузки ✨';
+              if (chipEl) chipEl.textContent = pct + '%';
+            });
+            state.pages[pIdx].items[iIdx].media = res.dataUrl;
+          } else {
+            state.pages[pIdx].items[iIdx].media = await compressImg(f);
+          }
           renderPages(); renderLivePreview();
         });
         iw.appendChild(ib);
