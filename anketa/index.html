@@ -6,7 +6,7 @@
 <title>Конструктор новогодней открытки 2027 ✨</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&family=Marck+Script&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&family=Marck+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f0a14; --panel: #181322; --panel-2: #221c30;
@@ -645,6 +645,7 @@
         <div class="field"><label>Размер подарка: <strong id="atVal" style="color:var(--accent);">27px</strong></label><input type="range" id="a_certTitleSize" min="18" max="38" value="27"></div>
         <div class="field"><label>Размер пожелания: <strong id="awVal" style="color:var(--accent);">14px</strong></label><input type="range" id="a_certWishSize" min="11" max="20" value="14"></div>
       </div>
+      <div id="a_certMiniPreview" style="margin-top:4px;padding:18px 16px;border-radius:14px;background:rgba(12,8,18,0.85);border:1.5px dashed rgba(246,213,145,0.45);min-height:190px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere;"></div>
     </div>
 
     <div class="step-next-row">
@@ -1088,13 +1089,29 @@
 
     const stage = document.getElementById('lpStage');
     const fonts = {
-      'Cormorant Garamond': '"Cormorant Garamond", serif',
-      'Playfair Display': '"Playfair Display", serif',
-      'Caveat': '"Caveat", cursive',
-      'Marck Script': '"Marck Script", cursive',
-      'Manrope': '"Manrope", sans-serif'
+      'Cormorant Garamond': "'Cormorant Garamond', Georgia, serif",
+      'Playfair Display': "'Playfair Display', Georgia, serif",
+      'Caveat': "'Caveat', cursive",
+      'Marck Script': "'Marck Script', cursive",
+      'Manrope': "'Manrope', sans-serif"
     };
     const cFont = fonts[state.certStyle.fontFamily] || fonts['Cormorant Garamond'];
+    const cWeight = state.certStyle.fontFamily === 'Marck Script' ? '400' : '700';
+    const cSignStyle = (state.certStyle.fontFamily === 'Cormorant Garamond' || state.certStyle.fontFamily === 'Playfair Display') ? 'italic' : 'normal';
+
+    // Update instant inline mini-preview right inside Step 5
+    const miniCert = document.getElementById('a_certMiniPreview');
+    if (miniCert) {
+      const miniAlignItems = ({ left: 'flex-start', center: 'center', right: 'flex-end' })[state.certStyle.textAlign] || 'center';
+      miniCert.style.textAlign = state.certStyle.textAlign;
+      miniCert.style.alignItems = miniAlignItems;
+      miniCert.style.justifyContent = state.certStyle.verticalAlign;
+      miniCert.innerHTML =
+        '<div style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--accent);">' + esc(state.prizeBadge) + '</div>' +
+        '<div style="font-family:' + cFont + ';font-size:' + state.certStyle.titleSize + 'px;font-weight:' + cWeight + ';line-height:1.15;color:#fff;white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.prizeTitle || 'Текст подарка') + '</div>' +
+        '<div style="font-family:' + cFont + ';font-size:' + state.certStyle.wishSize + 'px;font-weight:400;line-height:1.45;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.finalWish) + '</div>' +
+        '<div style="font-family:' + cFont + ';font-size:20px;font-style:' + cSignStyle + ';color:var(--accent);overflow-wrap:anywhere;">' + esc(state.senderSign) + '</div>';
+    }
 
     if (slide.id === 'intro') {
       stage.style.justifyContent = 'flex-end';
@@ -1103,7 +1120,7 @@
           '<div style="font-size:10px;font-weight:800;letter-spacing:0.08em;color:var(--accent);text-transform:uppercase;">' + esc(state.badgeText) + '</div>' +
           '<div style="font-size:48px;line-height:1;margin:4px 0;">✉️</div>' +
           '<div style="font-family:\'Cormorant Garamond\',serif;font-size:34px;font-weight:700;line-height:1.05;color:#fff;">' + esc(state.recipientName || 'Имя получателя') + '</div>' +
-          '<div style="font-size:12.5px;color:var(--muted);line-height:1.42;">' + esc(state.introSubtitle) + '</div>' +
+          '<div style="font-size:12.5px;color:var(--muted);line-height:1.42;white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.introSubtitle) + '</div>' +
           '<div class="lp-btn-mock" style="margin-top:6px;">' + esc(state.openButtonText || 'Открыть подарок ✨') + '</div>' +
         '</div>';
     } else if (slide.id.startsWith('page_')) {
@@ -1166,7 +1183,7 @@
         '</div>' +
         '<div class="lp-glass" style="padding:20px 16px;gap:10px;">' +
           '<div style="font-size:38px;">🔮</div>' +
-          '<div style="font-family:\'Cormorant Garamond\',serif;font-size:21px;line-height:1.25;color:#fff;">' + esc(state.predictionText) + '</div>' +
+          '<div style="font-family:\'Cormorant Garamond\',serif;font-size:21px;line-height:1.25;color:#fff;white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.predictionText) + '</div>' +
         '</div>' +
         '<div class="lp-btn-mock">Открыть главный подарок 🎁</div>';
     } else if (slide.id === 'wrap') {
@@ -1191,12 +1208,12 @@
       stage.style.justifyContent = 'center';
       const alItems = ({ left: 'flex-start', center: 'center', right: 'flex-end' })[state.certStyle.textAlign] || 'center';
       stage.innerHTML =
-        '<div class="lp-cert-box" style="text-align:' + state.certStyle.textAlign + ';align-items:' + alItems + ';justify-content:' + state.certStyle.verticalAlign + ';">' +
+        '<div class="lp-cert-box" style="text-align:' + state.certStyle.textAlign + ';align-items:' + alItems + ';justify-content:' + state.certStyle.verticalAlign + ';overflow-wrap:anywhere;">' +
           '<div style="font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--accent);">' + esc(state.prizeBadge) + '</div>' +
-          '<div style="font-family:' + cFont + ';font-size:' + Math.max(18, Math.round(state.certStyle.titleSize * 0.9)) + 'px;font-weight:700;line-height:1.15;color:#fff;">' + esc(state.prizeTitle || 'Текст подарка') + '</div>' +
-          '<div style="font-size:' + Math.max(11, Math.round(state.certStyle.wishSize * 0.95)) + 'px;line-height:1.48;color:var(--muted);">' + esc(state.finalWish) + '</div>' +
+          '<div style="font-family:' + cFont + ';font-size:' + Math.max(18, Math.round(state.certStyle.titleSize * 0.9)) + 'px;font-weight:' + cWeight + ';line-height:1.15;color:#fff;white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.prizeTitle || 'Текст подарка') + '</div>' +
+          '<div style="font-family:' + cFont + ';font-size:' + Math.max(11, Math.round(state.certStyle.wishSize * 0.95)) + 'px;font-weight:400;line-height:1.48;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;">' + esc(state.finalWish) + '</div>' +
           '<div>' +
-            '<div style="font-family:' + cFont + ';font-size:21px;font-style:italic;color:var(--accent);">' + esc(state.senderSign) + '</div>' +
+            '<div style="font-family:' + cFont + ';font-size:21px;font-style:' + cSignStyle + ';color:var(--accent);overflow-wrap:anywhere;">' + esc(state.senderSign) + '</div>' +
             '<div style="font-size:10px;color:rgba(255,255,255,0.6);margin-top:3px;">' + esc(state.couponFooter) + '</div>' +
           '</div>' +
         '</div>';
@@ -1674,16 +1691,21 @@
     renderLivePreview();
   });
 
-  document.getElementById('a_certFont').addEventListener('change', (e) => { state.certStyle.fontFamily = e.target.value; renderLivePreview(); });
-  document.getElementById('a_certAlign').addEventListener('change', (e) => { state.certStyle.textAlign = e.target.value; renderLivePreview(); });
-  document.getElementById('a_certValign').addEventListener('change', (e) => { state.certStyle.verticalAlign = e.target.value; renderLivePreview(); });
+  function jumpPreviewToCert() {
+    const slides = buildSlideList();
+    const certIdx = slides.findIndex(s => s.id === 'cert');
+    if (certIdx >= 0) curSlideIdx = certIdx;
+  }
+  document.getElementById('a_certFont').addEventListener('change', (e) => { state.certStyle.fontFamily = e.target.value; jumpPreviewToCert(); renderLivePreview(); });
+  document.getElementById('a_certAlign').addEventListener('change', (e) => { state.certStyle.textAlign = e.target.value; jumpPreviewToCert(); renderLivePreview(); });
+  document.getElementById('a_certValign').addEventListener('change', (e) => { state.certStyle.verticalAlign = e.target.value; jumpPreviewToCert(); renderLivePreview(); });
   document.getElementById('a_certTitleSize').addEventListener('input', (e) => {
     state.certStyle.titleSize = Number(e.target.value);
-    document.getElementById('atVal').textContent = e.target.value + 'px'; renderLivePreview();
+    document.getElementById('atVal').textContent = e.target.value + 'px'; jumpPreviewToCert(); renderLivePreview();
   });
   document.getElementById('a_certWishSize').addEventListener('input', (e) => {
     state.certStyle.wishSize = Number(e.target.value);
-    document.getElementById('awVal').textContent = e.target.value + 'px'; renderLivePreview();
+    document.getElementById('awVal').textContent = e.target.value + 'px'; jumpPreviewToCert(); renderLivePreview();
   });
 
   document.getElementById('downloadOrderBtn').addEventListener('click', async () => {

@@ -99,7 +99,7 @@
 <title>${pageTitle}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&family=Marck+Script&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,600&family=Manrope:wght@400;500;600;700;800&family=Marck+Script&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <style>
   :root,
   [data-theme="romance"] {
@@ -292,8 +292,8 @@
     animation: floatY 3.4s ease-in-out infinite;
   }
   @keyframes floatY { 0%, 100% { transform: translateY(0px) rotate(-1.5deg); } 50% { transform: translateY(-7px) rotate(1.5deg); } }
-  .intro-title { font-size: clamp(36px, 9.5vw, 46px); line-height: 1.02; font-weight: 700; color: #fff; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55); }
-  .intro-subtitle { font-size: 14px; line-height: 1.48; color: var(--text-muted); max-width: 310px; }
+  .intro-title { font-size: clamp(36px, 9.5vw, 46px); line-height: 1.02; font-weight: 700; color: #fff; text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55); overflow-wrap: anywhere; }
+  .intro-subtitle { font-size: 14px; line-height: 1.48; color: var(--text-muted); max-width: 310px; white-space: pre-line; overflow-wrap: anywhere; }
   .intro-cta-wrap { width: 100%; margin-top: 6px; display: flex; flex-direction: column; gap: 8px; }
   .hint-small { font-size: 11.5px; color: var(--text-muted); opacity: 0.85; }
 
@@ -595,7 +595,7 @@
   }
   .pred-reveal-card.show { display: flex; }
   @keyframes predPopIn { from { opacity: 0; transform: scale(0.84) translateY(18px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-  .pred-quote { font-size: 25px; line-height: 1.28; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45); }
+  .pred-quote { font-size: 25px; line-height: 1.28; color: #fff; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.45); white-space: pre-line; overflow-wrap: anywhere; }
 
   /* ================= GIFT UNWRAP / CERTIFICATE SCREEN ================= */
   .scratch-screen {
@@ -628,10 +628,10 @@
     color: var(--accent-strong); padding: 5px 12px; border-radius: 99px;
     border: 1px solid rgba(247, 212, 140, 0.4); background: rgba(0, 0, 0, 0.34);
   }
-  .cert-prize { line-height: 1.18; font-weight: 700; color: #fff; width: 100%; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); }
-  .cert-wish { line-height: 1.52; color: var(--text-muted); width: 100%; }
-  .cert-sign { font-size: 22px; font-style: italic; color: var(--accent-strong); width: 100%; margin-bottom: 4px; }
-  .cert-footer { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); width: 100%; }
+  .cert-prize { line-height: 1.18; font-weight: 700; color: #fff; width: 100%; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5); white-space: pre-line; overflow-wrap: anywhere; }
+  .cert-wish { line-height: 1.52; color: var(--text-muted); width: 100%; white-space: pre-line; overflow-wrap: anywhere; }
+  .cert-sign { font-size: 22px; font-style: italic; color: var(--accent-strong); width: 100%; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .cert-footer { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.62); width: 100%; overflow-wrap: anywhere; }
 
   /* Interactive canvas overlay (Scratch / Tear / Frost) */
   #unwrapCanvas {
@@ -1822,10 +1822,15 @@
   certEl.style.textAlign = certStyle.textAlign || 'center';
   certEl.style.alignItems = ({ left: 'flex-start', center: 'center', right: 'flex-end' })[certStyle.textAlign] || 'center';
   certEl.style.justifyContent = certStyle.verticalAlign || 'space-between';
+  const isItalicCapable = certStyle.fontFamily === 'Cormorant Garamond' || certStyle.fontFamily === 'Playfair Display';
   certPrizeEl.style.fontFamily = chosenFont;
+  certPrizeEl.style.fontWeight = certStyle.fontFamily === 'Marck Script' ? '400' : '700';
   certPrizeEl.style.fontSize = (Number(certStyle.titleSize) || 27) + 'px';
+  certWishEl.style.fontFamily = chosenFont;
+  certWishEl.style.fontWeight = '400';
   certWishEl.style.fontSize = (Number(certStyle.wishSize) || 14) + 'px';
   certSignEl.style.fontFamily = chosenFont;
+  certSignEl.style.fontStyle = isItalicCapable ? 'italic' : 'normal';
 
   document.getElementById('scratchHeader').textContent = CONFIG.scratchHeader || 'А теперь — главный подарок 🎁';
   document.getElementById('scratchSubheader').textContent = CONFIG.scratchSubheader || 'Раскрой свой подарок';
@@ -2254,8 +2259,9 @@
     showScreen('screenIntro');
   });
 
-  // Save PNG coupon with custom typography
-  document.getElementById('saveCouponBtn').addEventListener('click', () => {
+  // Save PNG coupon with custom typography (respects newlines, chosen font, alignment & long words)
+  document.getElementById('saveCouponBtn').addEventListener('click', async () => {
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
     const cv = document.createElement('canvas');
     cv.width = 1080; cv.height = 1350;
     const c = cv.getContext('2d');
@@ -2273,14 +2279,24 @@
     c.setLineDash([12, 12]); c.lineWidth = 2; c.strokeRect(82, 82, 916, 1186); c.setLineDash([]);
 
     function wrapText(text, x, y, maxW, lineH) {
-      const words = String(text || '').split(/\\s+/);
-      let line = '', cy = y;
-      for (let i = 0; i < words.length; i++) {
-        const test = line ? line + ' ' + words[i] : words[i];
-        if (c.measureText(test).width > maxW && line) { c.fillText(line, x, cy); line = words[i]; cy += lineH; }
-        else line = test;
+      const paragraphs = String(text || '').split(/\\r?\\n/);
+      let cy = y;
+      for (let p = 0; p < paragraphs.length; p++) {
+        const words = paragraphs[p].trim().split(/\\s+/).filter(Boolean);
+        if (!words.length) { cy += Math.round(lineH * 0.6); continue; }
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (c.measureText(test).width > maxW && line) {
+            c.fillText(line, x, cy, maxW);
+            line = words[i];
+            cy += lineH;
+          } else {
+            line = test;
+          }
+        }
+        if (line) { c.fillText(line, x, cy, maxW); cy += lineH; }
       }
-      if (line) { c.fillText(line, x, cy); cy += lineH; }
       return cy;
     }
 
@@ -2289,19 +2305,21 @@
     c.textAlign = align;
     const sTitle = Math.round((Number(certStyle.titleSize) || 27) * 2.35);
     const sWish = Math.round((Number(certStyle.wishSize) || 14) * 2.35);
+    const titleW = certStyle.fontFamily === 'Marck Script' ? '400' : '700';
+    const signStyle = isItalicCapable ? 'italic 600' : '400';
 
     c.fillStyle = pal[2]; c.font = '700 28px "Manrope", sans-serif';
-    c.fillText((CONFIG.prizeBadge || 'ПЕРСОНАЛЬНЫЙ СЕРТИФИКАТ').toUpperCase(), anchorX, 190);
-    c.fillStyle = '#ffffff'; c.font = '700 54px ' + chosenFont;
-    c.fillText(CONFIG.recipientName || '', anchorX, 290);
-    c.fillStyle = pal[3]; c.font = '700 ' + sTitle + 'px ' + chosenFont;
+    c.fillText((CONFIG.prizeBadge || 'ПЕРСОНАЛЬНЫЙ СЕРТИФИКАТ').toUpperCase(), anchorX, 190, 820);
+    c.fillStyle = '#ffffff'; c.font = titleW + ' 54px ' + chosenFont;
+    c.fillText(CONFIG.recipientName || '', anchorX, 290, 820);
+    c.fillStyle = pal[3]; c.font = titleW + ' ' + sTitle + 'px ' + chosenFont;
     const ny = wrapText(CONFIG.prizeTitle || '', anchorX, 440, 800, Math.round(sTitle * 1.18));
-    c.fillStyle = 'rgba(255,255,255,0.88)'; c.font = '500 ' + sWish + 'px "Manrope", sans-serif';
-    wrapText(CONFIG.finalWish || '', anchorX, Math.max(ny + 55, 720), 800, Math.round(sWish * 1.48));
-    c.fillStyle = pal[3]; c.font = 'italic 600 52px ' + chosenFont;
-    c.fillText(CONFIG.senderSign || '', anchorX, 1100);
+    c.fillStyle = 'rgba(255,255,255,0.88)'; c.font = '400 ' + sWish + 'px ' + chosenFont;
+    wrapText(CONFIG.finalWish || '', anchorX, Math.max(ny + 55, 700), 800, Math.round(sWish * 1.48));
+    c.fillStyle = pal[3]; c.font = signStyle + ' 52px ' + chosenFont;
+    c.fillText(CONFIG.senderSign || '', anchorX, 1100, 820);
     c.fillStyle = 'rgba(255,255,255,0.65)'; c.font = '600 24px "Manrope", sans-serif';
-    c.fillText((CONFIG.couponFooter || '').toUpperCase(), anchorX, 1190);
+    c.fillText((CONFIG.couponFooter || '').toUpperCase(), anchorX, 1190, 820);
 
     const a = document.createElement('a'); a.download = 'new-year-gift-2027.png'; a.href = cv.toDataURL('image/png'); a.click();
   });
